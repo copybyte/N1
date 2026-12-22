@@ -44,10 +44,8 @@ poweroff                   # 拔掉 U 盘后重新上电
 
 | 现象 | 处理 |
 |---|---|
-| LEDE 编译时 `001-dts-s905d-fix-high-load.patch` 打不上 | 确认源码里网卡中断号已是 25，再删除该补丁 |
-| `openwrt-install-amlogic: not found`，但文件存在 | 缺少 `bash`：`apk update && apk add bash` |
-| U 盘启动不了 | 换 USB 2.0 小容量盘，重新写盘 |
-| 后台打不开 | 用网线连接，电脑设为同网段，检查 IP 冲突 |
+| `openwrt-install-amlogic: not found`，但文件存在 | 缺少 bash blkid lsblk等命令 |
+|没有WiFi是没有安装无线驱动包。装了之后会有卡顿问题，解决办法见附录 |
 | 只有部分中文 | 安装对应的 `luci-i18n-*-zh-cn` |
 
 ## 6. 附录：板载 WiFi 导致后台卡顿
