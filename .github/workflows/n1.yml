@@ -25,12 +25,12 @@ on:
       packages:
         description: "预装软件包（空格分隔）"
         required: true
-        default: "luci luci-i18n-base-zh-cn"
+        default: "luci luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn wpad-basic-mbedtls iw iwinfo wifi-scripts luci-app-ttyd luci-i18n-ttyd-zh-cn"
         type: string
       lan_ip:
         description: "后台 IP"
         required: true
-        default: "192.168.1.1"
+        default: "192.168.2.2"
         type: string
       root_password:
         description: "root 密码（会公开写在发布说明里，不要含单引号）"
@@ -53,6 +53,7 @@ jobs:
           PKGS: ${{ inputs.packages }}
           LAN_IP: ${{ inputs.lan_ip }}
           ROOT_PW: ${{ inputs.root_password }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk gettext unzip file wget rsync zstd
@@ -65,9 +66,16 @@ jobs:
           uci -q delete network.lan.netmask
           uci add_list network.lan.ipaddr='$LAN_IP/24'
           uci commit network
+          uci set system.@system[0].zonename='Asia/Shanghai'
+          uci set system.@system[0].timezone='CST-8'
+          uci commit system
+          uci set luci.main.mediaurlbase='/luci-static/argon'
+          uci commit luci
           printf '%s\n%s\n' '$ROOT_PW' '$ROOT_PW' | passwd root
           EOT
-          make image PROFILE=generic PACKAGES="$PKGS" FILES="$PWD/files"
+          # Argon 不在官方源，下载最新版 apk 放进本地软件源
+          gh release download --repo jerrykuku/luci-theme-argon -p 'luci-theme-argon-*.apk' -D packages
+          make image PROFILE=generic PACKAGES="$PKGS luci-theme-argon" FILES="$PWD/files"
 
       - name: Package for N1
         uses: ophub/amlogic-s9xxx-openwrt@main
