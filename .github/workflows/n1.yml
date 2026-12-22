@@ -25,7 +25,7 @@ on:
       packages:
         description: "预装软件包（空格分隔）"
         required: true
-        default: "luci luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn wpad-basic-mbedtls iw iwinfo wifi-scripts luci-app-ttyd luci-i18n-ttyd-zh-cn"
+        default: "luci luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn wpad-basic-mbedtls iw iwinfo wifi-scripts luci-app-ttyd luci-i18n-ttyd-zh-cn bash"
         type: string
       lan_ip:
         description: "后台 IP"
