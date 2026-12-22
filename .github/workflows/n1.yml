@@ -55,7 +55,7 @@ jobs:
     env:
       # 固定预装的软件包
       BASE_PACKAGES: >-
-        luci luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn luci-app-ttyd luci-i18n-ttyd-zh-cn bash blkid lsblk fdisk parted losetup uuidgen block-mount dosfstools e2fsprogs btrfs-progs zstd tar pv
+        luci luci-i18n-base-zh-cn luci-i18n-firewall-zh-cn luci-i18n-package-manager-zh-cn wpad-basic-mbedtls iw iwinfo wifi-scripts luci-app-ttyd luci-i18n-ttyd-zh-cn bash blkid lsblk fdisk parted losetup uuidgen block-mount dosfstools e2fsprogs btrfs-progs zstd tar pv
     steps:
       - uses: actions/checkout@v4
 
@@ -87,6 +87,50 @@ jobs:
           uci commit luci
           printf '%s\n%s\n' '$ROOT_PW' '$ROOT_PW' | passwd root
           EOT
+          # 网络收包分摊到其他核心（开机 30 秒后设置，避免被网络脚本覆盖）
+          # 放在首次开机时写入 rc.local，避免打包时被覆盖
+          cat >> files/etc/uci-defaults/99-custom <<'EOT'
+          sed -i '/rps_cpus/d' /etc/rc.local
+          sed -i '/^exit 0/i (sleep 30; echo e > /sys/class/net/eth0/queues/rx-0/rps_cpus) &' /etc/rc.local
+          grep -q rps_cpus /etc/rc.local || echo '(sleep 30; echo e > /sys/class/net/eth0/queues/rx-0/rps_cpus) &' >> /etc/rc.local
+          EOT
+          # 首次开机自动开启 WiFi（只执行一次，之后手动关闭会一直保持关闭）
+          mkdir -p files/etc/init.d
+          cat > files/etc/init.d/wifi-firstboot <<'EOT'
+          #!/bin/sh /etc/rc.common
+          START=99
+
+          enable_wifi() {
+              i=0
+              while [ $i -lt 60 ]; do
+                  [ -n "$(uci -q get wireless.radio0)" ] && break
+                  wifi config
+                  sleep 2
+                  i=$((i+1))
+              done
+              [ -n "$(uci -q get wireless.radio0)" ] || return
+              uci set wireless.radio0.disabled='0'
+              uci set wireless.default_radio0.disabled='0'
+              uci commit wireless
+              wifi reload
+              /etc/init.d/wifi-firstboot disable
+              # 本次开机驱动已按旧参数加载，需要时重启一次（脚本已停用，不会循环重启）
+              sleep 10
+              if grep -q DUMP_OBSS /sys/kernel/debug/ieee80211/phy*/features 2>/dev/null; then
+                  sync
+                  reboot
+              fi
+          }
+
+          start() {
+              enable_wifi &
+          }
+          EOT
+          chmod +x files/etc/init.d/wifi-firstboot
+          echo '/etc/init.d/wifi-firstboot enable' >> files/etc/uci-defaults/99-custom
+          # N1 板载 WiFi 卡顿修复（ophub issue #970）
+          # 打包时 modules.d/brcmfmac 会被覆盖，所以改在首次开机时写入
+          echo "echo 'brcmfmac feature_disable=0x282000' > /etc/modules.d/brcmfmac" >> files/etc/uci-defaults/99-custom
           # Argon 不在官方源，下载最新版 apk 放进本地软件源
           gh release download --repo jerrykuku/luci-theme-argon -p 'luci-theme-argon-*.apk' -D packages
           PROXY_PKGS=""
@@ -97,7 +141,7 @@ jobs:
             for feed in passwall_luci passwall_packages; do
               echo "$SF/releases/packages-${V%.*}/aarch64_generic/$feed/packages.adb" >> repositories
             done
-            PROXY_PKGS="luci-app-passwall luci-i18n-passwall-zh-cn xray-core"
+            PROXY_PKGS="luci-app-passwall luci-i18n-passwall-zh-cn xray-core kmod-nft-socket kmod-nft-tproxy"
           fi
           if [ "$OPENCLASH" = true ]; then
             gh release download --repo vernesong/OpenClash -p 'luci-app-openclash-*.apk' -D packages
