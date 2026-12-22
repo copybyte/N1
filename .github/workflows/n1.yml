@@ -105,13 +105,15 @@ jobs:
           fi
           # 两个插件都需要 dnsmasq-full 替换默认的 dnsmasq
           [ -n "$PROXY_PKGS" ] && PROXY_PKGS="$PROXY_PKGS -dnsmasq dnsmasq-full"
-          make image PROFILE=generic PACKAGES="$BASE_PACKAGES $EXTRA_PKGS luci-theme-argon $PROXY_PKGS" FILES="$PWD/files"
+          make image PROFILE=generic PACKAGES="$BASE_PACKAGES $EXTRA_PKGS luci-theme-argon $PROXY_PKGS" FILES="$PWD/files" ROOTFS_PARTSIZE=1024
 
       - name: Package for N1
         uses: ophub/amlogic-s9xxx-openwrt@main
         with:
           openwrt_path: openwrt-imagebuilder-*/bin/targets/armsr/armv8/*rootfs.tar.gz
           openwrt_board: s905d
+          # 引导/系统分区大小（MiB）
+          openwrt_size: 256/2048
           openwrt_ip: ${{ inputs.lan_ip }}
           openwrt_kernel: ${{ inputs.kernel_version }}
           kernel_usage: ${{ inputs.kernel_usage }}
