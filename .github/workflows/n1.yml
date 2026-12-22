@@ -30,7 +30,7 @@ on:
       lan_ip:
         description: "后台 IP"
         required: true
-        default: "192.168.2.2"
+        default: "192.168.5.2"
         type: string
       root_password:
         description: "root 密码（会公开写在发布说明里，不要含单引号）"
