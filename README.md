@@ -32,8 +32,14 @@
 
 ```sh
 df -h /                    # /dev/sda 开头表示在 U 盘系统
-openwrt-install-amlogic    # 选 Phicomm N1 (s905d)
-poweroff                   # 拔掉 U 盘后重新上电
+```
+# 选 Phicomm N1 (s905d)
+```
+openwrt-install-amlogic
+```
+# 拔掉 U 盘后重新上电
+```
+poweroff                   
 ```
 
 再次执行 `df -h /`，显示 `/dev/mmcblk` 开头即成功。
