@@ -150,7 +150,7 @@ jobs:
           openwrt_path: openwrt-imagebuilder-*/bin/targets/armsr/armv8/*rootfs.tar.gz
           openwrt_board: s905d
           # 引导/系统分区大小（MiB）
-          openwrt_size: 256/2048
+          openwrt_size: 256/1024
           openwrt_ip: ${{ inputs.lan_ip }}
           openwrt_kernel: ${{ inputs.kernel_version }}
           kernel_usage: ${{ inputs.kernel_usage }}
