@@ -87,43 +87,8 @@ jobs:
           uci commit luci
           printf '%s\n%s\n' '$ROOT_PW' '$ROOT_PW' | passwd root
           EOT
-          # 首次开机自动开启 WiFi（只执行一次，之后手动关闭会一直保持关闭）
-          mkdir -p files/etc/init.d
-          cat > files/etc/init.d/wifi-firstboot <<'EOT'
-          #!/bin/sh /etc/rc.common
-          START=99
-
-          enable_wifi() {
-              i=0
-              while [ $i -lt 60 ]; do
-                  [ -n "$(uci -q get wireless.radio0)" ] && break
-                  wifi config
-                  sleep 2
-                  i=$((i+1))
-              done
-              [ -n "$(uci -q get wireless.radio0)" ] || return
-              uci set wireless.radio0.disabled='0'
-              uci set wireless.default_radio0.disabled='0'
-              uci commit wireless
-              wifi reload
-              /etc/init.d/wifi-firstboot disable
-              # 本次开机驱动已按旧参数加载，需要时重启一次（脚本已停用，不会循环重启）
-              sleep 10
-              if grep -q DUMP_OBSS /sys/kernel/debug/ieee80211/phy*/features 2>/dev/null; then
-                  sync
-                  reboot
-              fi
-          }
-
-          start() {
-              enable_wifi &
-          }
-          EOT
-          chmod +x files/etc/init.d/wifi-firstboot
-          echo '/etc/init.d/wifi-firstboot enable' >> files/etc/uci-defaults/99-custom
-          # N1 板载 WiFi 卡顿修复（ophub issue #970）
-          # 打包时 modules.d/brcmfmac 会被覆盖，所以改在首次开机时写入
-          echo "echo 'brcmfmac feature_disable=0x282000' > /etc/modules.d/brcmfmac" >> files/etc/uci-defaults/99-custom
+          # WiFi 默认关闭
+          echo "uci -q get wireless.radio0 >/dev/null && { uci set wireless.radio0.disabled='1'; uci commit wireless; } || true" >> files/etc/uci-defaults/99-custom
           # Argon 不在官方源，下载最新版 apk 放进本地软件源
           gh release download --repo jerrykuku/luci-theme-argon -p 'luci-theme-argon-*.apk' -p 'luci-i18n-argon-config-zh-cn-*.apk' -D packages
           PROXY_PKGS=""
@@ -150,12 +115,34 @@ jobs:
           openwrt_path: openwrt-imagebuilder-*/bin/targets/armsr/armv8/*rootfs.tar.gz
           openwrt_board: s905d
           # 引导/系统分区大小（MiB）
-          openwrt_size: 256/1024
+          openwrt_size: 256/2048
           openwrt_ip: ${{ inputs.lan_ip }}
           openwrt_kernel: ${{ inputs.kernel_version }}
           kernel_usage: ${{ inputs.kernel_usage }}
           # 填精确版本号时按原样使用，不自动升级
           auto_kernel: ${{ endsWith(inputs.kernel_version, '.y') }}
+
+      # 打包完成后直接改镜像，避免参数文件被打包脚本覆盖
+      - name: Patch WiFi driver option
+        run: |
+          shopt -s nullglob
+          cd "$PACKAGED_OUTPUTPATH"
+          images=(*.img.gz)
+          test ${#images[@]} -gt 0
+          sudo mkdir -p /mnt/n1
+          for gz in "${images[@]}"; do
+            img="${gz%.gz}"
+            sudo gunzip "$gz"
+            loop=$(sudo losetup -Pf --show "$img")
+            sudo mount "${loop}p2" /mnt/n1
+            echo 'brcmfmac feature_disable=0x282000' | sudo tee /mnt/n1/etc/modules.d/brcmfmac
+            sudo umount /mnt/n1
+            sudo losetup -d "$loop"
+            sudo gzip "$img"
+            # 如果有校验文件，重新生成
+            if [ -f "$gz.sha" ]; then sha256sum "$gz" | sudo tee "$gz.sha"; fi
+            if [ -f "$gz.sha256" ]; then sha256sum "$gz" | sudo tee "$gz.sha256"; fi
+          done
 
       - name: Release
         env:
