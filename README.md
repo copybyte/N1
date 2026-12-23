@@ -36,8 +36,7 @@ eMMC 系统分区是 1.5G，另有备用系统分区和共享分区，属于正�
 
 | 问题 | 原因与改动 |
 |---|---|
-| LEDE 编译时高负载补丁打不上 | 源码已含中断号修复，删除该补丁 |
-| `openwrt-install-amlogic: not found` | 缺 `bash`，已加入必备包 |
+| `openwrt-install-amlogic: not found` | 缺 `bash等命令，已加入必备包 |
 | 开 WiFi 后后台很卡 | 驱动 `DUMP_OBSS` 超时，参数 `feature_disable=0x282000`（[issue #970](https://github.com/ophub/amlogic-s9xxx-openwrt/issues/970)） |
 | 修复打进固件后没生效 | `modules.d/brcmfmac` 被打包脚本覆盖，改为首次开机写入 |
 | PassWall 缺 `dns2socks` | 改用 openwrt-passwall-build 软件源 |
@@ -52,8 +51,6 @@ eMMC 系统分区是 1.5G，另有备用系统分区和共享分区，属于正�
 df -h /                                        # eMMC 应为 /dev/mmcblk
 cat /sys/kernel/debug/ieee80211/phy*/features  # 不应有 DUMP_OBSS
 time iwinfo                                    # 应在 1 秒左右内返回
-apk list -I | grep -E 'kmod-nft-(socket|tproxy)'
-modprobe nft_tproxy; modprobe nft_socket; lsmod | grep -E 'nft_(tproxy|socket)'
 ls /etc/rc.d/ | grep wifi-firstboot            # 无输出表示首启脚本已停用
 ```
 
@@ -67,7 +64,7 @@ PassWall 日志不应再提示缺少依赖。PassWall 和 OpenClash 不要同时
 
 ## 补充一：PassWall / OpenClash 测速卡在 300M
 
-打开 **网络 → 接口 → 全局网络选项**，把 **RPS**（steering flows）设为 `128`，保存并应用。本机实测有效。
+打开 **网络 → 接口 → 全局网络选项**，把 **流量导向RPS**（steering flows）设为 `128`，保存并应用。本机实测有效。
 
 检查是否保存：
 
