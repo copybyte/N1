@@ -37,8 +37,7 @@ eMMC 系统分区是 1.5G，另有备用系统分区和共享分区，属于正�
 | 问题 | 原因与改动 |
 |---|---|
 | `openwrt-install-amlogic: not found` | 缺 `bash` 等命令，已加入必备包 |
-| 开启无线后后台很卡 | 驱动 `DUMP_OBSS` 超时，参数 `feature_disable=0x282000`（[issue #970](https://github.com/ophub/amlogic-s9xxx-openwrt/issues/970)） |
-| 修复无线的参数文件被打包脚本覆盖 ，打包完成后直接写进镜像（关闭后不支持 WPA3） | echo 'brcmfmac feature_disable=0x282000' > /etc/modules.d/brcmfmac |
+| 开启无线后后台很卡 | 驱动 `DUMP_OBSS` 超时，参数 `feature_disable=0x282000`（[issue #970](https://github.com/ophub/amlogic-s9xxx-openwrt/issues/970)），见补充二 |
 | 生成 `root.ext4` 失败 | 按空间不足处理：`ROOTFS_PARTSIZE=1024`，`openwrt_size: 256/1024` |
 
 ## 5. 验证方法
@@ -60,5 +59,6 @@ PassWall 和 OpenClash 不要同时启用；OpenClash 需在界面里下载 `arm
 ## 补充二：WiFi 卡顿与内核版本
 
 - 触发卡顿的 `DUMP_OBSS` 功能是 2022 年后才加入驱动的，原生 5.15 内核没有，所以没有这个问题。
-- 大约 6.2 起的内核（含 6.6、6.12、6.18）带有该功能，可用 `feature_disable=0x282000` 关闭（同时失去 WPA3）。
+- 大约 6.2 起的内核（含 6.6、6.12、6.18）带有该功能，可用 `feature_disable=0x282000` 关闭（同时失去 WPA3）
 - 打包时内核填 `5.15.y` 可换回旧内核，但 5.15 即将停止维护，与 25.12 的搭配也不如 6.12。
+- 修复无线的参数文件会被打包脚本覆盖 ，打包完成后再写进镜像| echo 'brcmfmac feature_disable=0x282000' > /etc/modules.d/brcmfmac |
