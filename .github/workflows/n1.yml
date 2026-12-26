@@ -99,7 +99,7 @@ jobs:
             for feed in passwall_luci passwall_packages; do
               echo "$SF/releases/packages-${V%.*}/aarch64_generic/$feed/packages.adb" >> repositories
             done
-            PROXY_PKGS="luci-app-passwall luci-i18n-passwall-zh-cn xray-core kmod-nft-socket kmod-nft-tproxy"
+            PROXY_PKGS="luci-app-passwall luci-i18n-passwall-zh-cn xray-core haproxy kmod-nft-socket kmod-nft-tproxy"
           fi
           if [ "$OPENCLASH" = true ]; then
             gh release download --repo vernesong/OpenClash -p 'luci-app-openclash-*.apk' -D packages
